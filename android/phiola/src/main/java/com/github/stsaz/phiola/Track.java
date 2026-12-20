@@ -104,8 +104,7 @@ class Track {
 	interface RecCallback {
 		void f(int code, String filename);
 	}
-	RecCallback rec_mic_cb;
-	TrackHandle rec_start(int flags, RecCallback cb) {
+	TrackHandle rec_start(int flags) {
 		String path = core.rec.rec_path;
 		if ((flags & RECF_EXPORT) != 0
 			&& !path.startsWith(core.storage_path)) {
@@ -142,7 +141,6 @@ class Track {
 			trec = null;
 			return null;
 		}
-		rec_mic_cb = cb;
 		return trec;
 	}
 
@@ -180,9 +178,7 @@ class Track {
 		return core.phiola.recInfo(trec.phi_trk);
 	}
 
-	RecCallback rec_rad_cb;
-	void rec_radio(RecCallback cb) {
-		rec_rad_cb = cb;
+	void rec_radio() {
 		core.phiola.playRecord(String.format("%s/%s"
 			, core.rec.rec_path, core.rec.rec_name_template));
 	}

@@ -56,6 +56,18 @@ public class ConvertActivity extends AppCompatActivity {
 		super.onDestroy();
 	}
 
+	@Override
+	public void onBackPressed() {
+		core.event(Core.EV_CONV_DISMISS);
+		super.onBackPressed();
+	}
+
+	@Override
+	public boolean onSupportNavigateUp() {
+		core.event(Core.EV_CONV_DISMISS);
+		return super.onSupportNavigateUp();
+	}
+
 	private void init() {
 		varmenu = new VarMenu(this);
 		explorer = new ExplorerMenu(core, this);
@@ -312,7 +324,6 @@ public class ConvertActivity extends AppCompatActivity {
 			return;
 		}
 
-		setResult(RESULT_OK);
 		finish();
 	}
 }

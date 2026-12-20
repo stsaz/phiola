@@ -147,8 +147,7 @@ interface QueueNotify {
 	int
 		UPDATE = 0,
 		ADDED = 1,
-		REMOVED = 2,
-		CONVERT_COMPLETE = 3;
+		REMOVED = 2;
 	/** Called when the queue is modified. */
 	void on_change(int how, int pos);
 }
@@ -491,9 +490,8 @@ class Queue {
 		return i;
 	}
 
-	boolean conversion_list(int i) { return i == i_conversion; }
-
 	int current_index() { return i_selected; }
+	int convert_index() { return i_conversion; }
 	long current_id() { return queues.get(i_selected).q; }
 
 	/** Add track to next list.
@@ -853,7 +851,6 @@ class Queue {
 		i_conversion = queues.size() - 1;
 
 		queues.get(i_conversion).copy_entries(q_src, i);
-		i_selected = i_conversion;
 		return i_conversion;
 	}
 
@@ -865,22 +862,48 @@ class Queue {
 
 		converting = true;
 		convert_update_timer = core.timer(500, this::convert_update);
+		core.event(Core.EV_CONV_BEGIN);
 		return null;
 	}
 
 	private void convert_update() {
 		core.dbglog(TAG, "convert_update_timer");
-		if (0 == core.phiola.quCmd(queues.get(i_conversion).q, Phiola.QUCOM_CONV_UPDATE, 0)) {
-			converting = false;
-			core.timer_stop(convert_update_timer);
-			nfy_all(QueueNotify.CONVERT_COMPLETE, 0);
-		}
+		int r = core.phiola.quCmd(queues.get(i_conversion).q, Phiola.QUCOM_CONV_UPDATE, 0);
+
 		queues.get(i_conversion).changed();
 		if (i_selected == i_conversion)
 			nfy_all(QueueNotify.UPDATE, -1);
+
+		if (r == 0) {
+			converting = false;
+			core.timer_stop(convert_update_timer);
+			core.event(Core.EV_CONV_END);
+		}
 	}
 
 	void convert_cancel() {
 		core.phiola.quCmd(-1, Phiola.QUCOM_CONV_CANCEL, 0);
+	}
+
+	/** Close the conversion list. */
+	int convert_list_close() {
+		filter_close();
+		queues.get(i_conversion).destroy();
+		queues.remove(i_conversion);
+		if (i_active > i_conversion)
+			i_active--;
+
+		if (i_selected > i_conversion) {
+			i_selected--;
+		} else if (i_selected == i_conversion) {
+			i_selected--;
+			if (i_selected < 0)
+				i_selected = 0;
+			queues.get(i_selected).load_once();
+		}
+
+		int r = i_conversion;
+		i_conversion = -1;
+		return r;
 	}
 }

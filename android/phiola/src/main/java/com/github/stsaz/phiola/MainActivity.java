@@ -74,6 +74,10 @@ public class MainActivity extends AppCompatActivity {
 		super.onStart();
 		core.dbglog(TAG, "onStart()");
 
+		core.ev_obs = new Core.EventObserver() {
+			public void event(int ev) { core_event(ev); }
+			public void rec_fin(int code, String filename) { rec_finished(code, filename); }
+		};
 		queue.nfy_add(quenfy);
 		track.observer_add(trk_nfy);
 
@@ -89,8 +93,7 @@ public class MainActivity extends AppCompatActivity {
 		core.dbglog(TAG, "onStop()");
 		track.observer_rm(trk_nfy);
 		queue.nfy_rm(quenfy);
-		track.rec_mic_cb = null;
-		track.rec_rad_cb = null;
+		core.ev_obs = null;
 		queue.saveconf();
 		list_leave();
 		core.saveconf();
@@ -394,16 +397,11 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	static final int
-		REQUEST_STORAGE_ACCESS = 1,
-		REQUEST_CONVERT = 2;
+		REQUEST_STORAGE_ACCESS = 1;
 
 	protected void onActivityResult(int requestCode, int resultCode, Intent data) {
 		core.dbglog(TAG, "onActivityResult: requestCode:%d resultCode:%d", requestCode, resultCode);
 		super.onActivityResult(requestCode, resultCode, data);
-
-		if (requestCode == REQUEST_CONVERT && resultCode == RESULT_OK) {
-			convert_started();
-		}
 	}
 
 	private void init_system() {
@@ -653,13 +651,8 @@ public class MainActivity extends AppCompatActivity {
 		color_apply();
 
 		rec_state_set(gui.state_test(GUI.STATE_RECORDING));
-		if (gui.state_test(GUI.STATE_RECORDING)) {
-			if (track.is_recording_mic())
-				track.rec_mic_cb = this::rec_finished;
-			else
-				track.rec_rad_cb = this::rec_finished;
-		}
 		state_set(gui.state);
+		bplaylist_text(queue.current_index());
 	}
 
 	private void color_apply() {
@@ -743,6 +736,13 @@ public class MainActivity extends AppCompatActivity {
 		this.ui_state = st;
 	}
 
+	private void core_event(int ev) {
+		switch (ev) {
+		case Core.EV_CONV_END:
+			state_set(gui.state);  break;
+		}
+	}
+
 	// RECORDING
 
 	/** Start recording */
@@ -752,7 +752,7 @@ public class MainActivity extends AppCompatActivity {
 			return;
 		}
 
-		if (core.rec_start((gui.rec_ext_app) ? Track.RECF_EXPORT : 0, this::rec_finished)) {
+		if (core.rec_start((gui.rec_ext_app) ? Track.RECF_EXPORT : 0)) {
 			rec_state_set(true);
 			state_set(gui.state);
 			UIUtil.msg_show(this, getString(R.string.main_rec_started));
@@ -835,7 +835,7 @@ public class MainActivity extends AppCompatActivity {
 		if (gui.state_test(GUI.STATE_RECORDING)) {
 			track.rec_radio_stop();
 		} else {
-			core.rec_radio_start(this::rec_finished);
+			core.rec_radio_start();
 			rec_state_set(true);
 			state_set(gui.state);
 			UIUtil.msg_show(this, getString(R.string.main_rec_started));
@@ -1146,11 +1146,6 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void list_on_change(int how, int pos) {
-		if (how == QueueNotify.CONVERT_COMPLETE) {
-			convert_complete();
-			return;
-		}
-
 		if (gui.view == GUI.V_PLAYLIST)
 			pl_adapter.on_change(how, pos);
 	}
@@ -1199,11 +1194,7 @@ public class MainActivity extends AppCompatActivity {
 	}
 
 	private void bplaylist_text(int qi) {
-		String s;
-		if (queue.conversion_list(qi))
-			s = "Conversion";
-		else
-			s = list_name(qi);
+		String s = list_name(qi);
 		b.bplaylist.setText(s);
 		b.bplaylist.setTextOn(s);
 		b.bplaylist.setTextOff(s);
@@ -1381,17 +1372,11 @@ public class MainActivity extends AppCompatActivity {
 		}
 
 		gui.lists_number(qi + 1);
+		gui.list_name_set(qi, "Conversion");
 
-		if (gui.view != GUI.V_PLAYLIST)
-			plist_click();
-		else
-			list_update();
-
-		bplaylist_text(qi);
-		startActivityForResult(new Intent(this, ConvertActivity.class)
+		startActivity(new Intent(this, ConvertActivity.class)
 				.putExtra("current_list_id", qi_old)
-				.putExtra("active_track_pos", trk_pos)
-			, REQUEST_CONVERT);
+				.putExtra("active_track_pos", trk_pos));
 	}
 
 	private void file_share(String url) {
@@ -1429,29 +1414,13 @@ public class MainActivity extends AppCompatActivity {
 		}
 
 		gui.lists_number(qi + 1);
+		gui.list_name_set(qi, "Conversion");
 
-		if (gui.view != GUI.V_PLAYLIST)
-			plist_click();
-		else
-			list_update();
-
-		bplaylist_text(qi);
-		startActivityForResult(new Intent(this, ConvertActivity.class)
+		startActivity(new Intent(this, ConvertActivity.class)
 				.putExtra("current_list_id", qi_old)
 				.putExtra("active_track_pos", trk_pos)
 				.putExtra("iname", track.cur_url())
-				.putExtra("length", total_dur_msec)
-			, REQUEST_CONVERT);
-	}
-
-	private void convert_started() {
-		state(GUI.STATE_CONVERTING, GUI.STATE_CONVERTING);
-		startService(new Intent(this, RecSvc.class));
-	}
-
-	private void convert_complete() {
-		stopService(new Intent(this, RecSvc.class));
-		state(GUI.STATE_CONVERTING, 0);
+				.putExtra("length", total_dur_msec));
 	}
 
 	private void convert_busy() {

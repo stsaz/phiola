@@ -183,40 +183,74 @@ class Core extends Util {
 		phiola.destroy();
 	}
 
-	public boolean rec_start(int flags, Track.RecCallback cb) {
-		if (track.rec_start(flags, cb) == null)
+	public boolean rec_start(int flags) {
+		if (track.rec_start(flags) == null)
 			return false;
-		context.startService(new Intent(context, RecSvc.class));
-		gui.state_update(GUI.STATE_RECORDING, GUI.STATE_RECORDING);
+		int old = gui.state_update(GUI.STATE_RECORDING, GUI.STATE_RECORDING);
+		if ((old & GUI.STATE_CONVERTING) == 0)
+			context.startService(new Intent(context, RecSvc.class));
 		return true;
 	}
 
-	public void rec_radio_start(Track.RecCallback cb) {
-		track.rec_radio(cb);
-		gui.state_update(GUI.STATE_RECORDING, GUI.STATE_RECORDING);
+	public void rec_radio_start() {
+		track.rec_radio();
+		int n = GUI.STATE_RECORDING | GUI.STATE_REC_RADIO;
+		gui.state_update(n, n);
 	}
 
 	private void rec_finished(int mode, int code, String filename) {
-		gui.state_update(GUI.STATE_RECORDING | GUI.STATE_REC_PAUSED, 0);
+		int old = gui.state_update(GUI.STATE_RECORDING | GUI.STATE_REC_RADIO | GUI.STATE_REC_PAUSED, 0);
 
 		if (code == 0 && rec.rec_list_add)
 			qu.current_add(filename, 0);
 
 		if (mode == 0) {
 			track.record_stop(true);
-			context.stopService(new Intent(context, RecSvc.class));
-
-			if (track.rec_mic_cb != null) {
-				track.rec_mic_cb.f(code, filename);
-				track.rec_mic_cb = null;
-			}
-
-		} else {
-			if (track.rec_rad_cb != null) {
-				track.rec_rad_cb.f(code, filename);
-				track.rec_rad_cb = null;
-			}
+			if ((old & GUI.STATE_CONVERTING) == 0)
+				context.stopService(new Intent(context, RecSvc.class));
 		}
+		if (ev_obs != null)
+			ev_obs.rec_fin(code, filename);
+	}
+
+	interface EventObserver {
+		void event(int code);
+		void rec_fin(int code, String filename);
+	}
+	EventObserver ev_obs;
+
+	static final int
+		EV_CONV_BEGIN = 1,
+		EV_CONV_END = 2,
+		EV_CONV_DISMISS = 3;
+
+	public void event(int ev) {
+		dbglog(TAG, "event: %d", ev);
+		int old, qi;
+		int mask = GUI.STATE_RECORDING | GUI.STATE_REC_RADIO;
+		switch (ev) {
+		case EV_CONV_BEGIN:
+			old = gui.state_update(GUI.STATE_CONVERTING, GUI.STATE_CONVERTING);
+			if ((old & mask) != GUI.STATE_RECORDING)
+				context.startService(new Intent(context, RecSvc.class));
+			qi = qu.convert_index();
+			qu.switch_list(qi);
+			break;
+
+		case EV_CONV_END:
+			old = gui.state_update(GUI.STATE_CONVERTING, 0);
+			if ((old & mask) != GUI.STATE_RECORDING)
+				context.stopService(new Intent(context, RecSvc.class));
+			break;
+
+		case EV_CONV_DISMISS:
+			qi = qu.convert_list_close();
+			gui.list_closed(qi);
+			break;
+		}
+
+		if (ev_obs != null)
+			ev_obs.event(ev);
 	}
 
 	boolean sys_permisson_request(Activity activity, String[] perms, int code, int ext_stg_mgr_req_code) {
