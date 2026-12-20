@@ -104,6 +104,7 @@ static void conv_grd_close(void *ctx, phi_track *t)
 
 static int conv_grd_process(void *ctx, phi_track *t)
 {
+	ffint_fetch_add(&x->convert.tracks.len, 1);
 	return PHI_DONE;
 }
 
@@ -129,9 +130,6 @@ static void* conv_ui_open(phi_track *t)
 	struct conv_track_info *cti = (struct conv_track_info*)x->convert.tracks.ptr + c->index;
 	cti->duration_sec = c->duration_sec;
 	cti->ct = c;
-	ffcpu_fence_release(); // write data before counter
-	ffint_fetch_add(&x->convert.tracks.len, 1); // multiple workers may increment the counter in parallel
-
 	return c;
 }
 
