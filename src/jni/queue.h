@@ -718,6 +718,12 @@ Java_com_github_stsaz_phiola_Phiola_quConvertBegin(JNIEnv *env, jobject thiz, jl
 	x->convert.q_pos = cp.q_pos;
 
 	phi_queue_id q = (phi_queue_id)jq;
+
+	if (x->queue.status(q)) {
+		error = "Directory expansion in progress, please wait";
+		goto end;
+	}
+
 	struct phi_queue_entry *qe;
 	if ((qe = x->queue.at(q, 0))) {
 		struct phi_queue_conf *qc = x->queue.conf(q);
@@ -737,6 +743,7 @@ Java_com_github_stsaz_phiola_Phiola_quConvertBegin(JNIEnv *env, jobject thiz, jl
 	x->convert.q = q;
 	x->convert.interrupt = 0;
 	x->convert.n_tracks_updated = ~0U;
+	x->convert.n_done = 0;
 	if (qe)
 		x->queue.play(NULL, x->queue.at(q, 0));
 
@@ -755,7 +762,7 @@ static void qu_conv_update(phi_queue_id q)
 {
 	struct phi_queue_entry *qe;
 	uint n = 0;
-	for (uint i = 0;  !!(qe = x->queue.at(q, i));  i++) {
+	for (uint i = x->convert.n_done;  !!(qe = x->queue.at(q, i));  i++) {
 		if (i >= x->convert.tracks.len) {
 			if (x->convert.interrupt != 2) // the queue was not stopped by interrupt signal
 				n++;
@@ -763,8 +770,10 @@ static void qu_conv_update(phi_queue_id q)
 		}
 
 		struct conv_track_info *cti = (struct conv_track_info*)x->convert.tracks.ptr + i;
-		if (cti->final)
+		if (cti->final) {
+			x->convert.n_done = i + 1;
 			continue;
+		}
 
 		char buf[256];
 		uint cap = sizeof(buf);

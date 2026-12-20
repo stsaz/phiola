@@ -107,6 +107,7 @@ struct phiola_jni {
 		int q_pos;
 		uint interrupt;
 		uint n_tracks_updated;
+		uint n_done;
 		uint q_add :1;
 	} convert;
 
