@@ -1,0 +1,100 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:paddingHorizontal="@dimen/sett_margin">
+
+		<TextView
+			android:id="@+id/lFile"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="@dimen/sett_margin"
+			android:layout_marginBottom="@dimen/sett_margin"
+			android:textColor="@color/sett_group"
+			android:textStyle="bold" />
+
+		<TextView
+			android:id="@+id/lStatus"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="@string/trim_status"
+			android:textColor="@color/text" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="@string/trim_from"
+			android:textColor="@color/sett_group"
+			android:textSize="@dimen/grp_name_size" />
+		<SeekBar
+			android:id="@+id/sbFrom"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:max="100" />
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="horizontal"
+			android:gravity="center_vertical">
+
+			<EditText
+				android:id="@+id/eFrom"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:inputType="time"
+				android:textSize="@dimen/text_editbox" />
+
+			<Button
+				android:id="@+id/bFromSetCur"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="@dimen/sett_margin"
+				android:text="@string/trim_set_cur" />
+		</LinearLayout>
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="@string/trim_until"
+			android:textColor="@color/sett_group"
+			android:textSize="@dimen/grp_name_size" />
+		<SeekBar
+			android:id="@+id/sbUntil"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:max="100"
+			android:progress="100" />
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="horizontal"
+			android:gravity="center_vertical">
+
+			<EditText
+				android:id="@+id/eUntil"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:inputType="time"
+				android:textSize="@dimen/text_editbox" />
+
+			<Button
+				android:id="@+id/bUntilSetCur"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="@dimen/sett_margin"
+				android:text="@string/trim_set_cur" />
+		</LinearLayout>
+
+		<CheckBox
+			android:id="@+id/cbOverwrite"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="@string/trim_overwrite" />
+	</LinearLayout>
+</ScrollView>

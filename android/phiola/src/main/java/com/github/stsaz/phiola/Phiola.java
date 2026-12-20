@@ -50,6 +50,10 @@ class Phiola {
 		mode: 0:mic; 1:radio
 		code: enum PHI_E */
 		void recording(int mode, int code, String filename);
+
+		/** Notifies when a conversion track is finished.
+		code: enum PHI_E */
+		void convert_fin(int index, int code, String filename);
 	}
 
 	/** Set the playback/recording callbacks. */

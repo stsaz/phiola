@@ -77,6 +77,7 @@ public class MainActivity extends AppCompatActivity {
 		core.ev_obs = new Core.EventObserver() {
 			public void event(int ev) { core_event(ev); }
 			public void rec_fin(int code, String filename) { rec_finished(code, filename); }
+			public void conv_fin(int code, String filename) { trim_finished(code, filename); }
 		};
 		queue.nfy_add(quenfy);
 		track.observer_add(trk_nfy);
@@ -164,12 +165,17 @@ public class MainActivity extends AppCompatActivity {
 		if (!url.startsWith("/")) {
 			if (!url.isEmpty())
 				core.errlog(TAG, "Not a local file: %s", url);
+			else
+				UIUtil.msg_show(this, "Please start playback first");
 			return false;
 		}
 
 		switch (item.getItemId()) {
 		case R.id.action_file_convert:
 			file_convert(); break;
+
+		case R.id.action_file_trim:
+			file_trim();  break;
 
 		case R.id.action_file_share:
 			file_share(url);  break;
@@ -738,6 +744,9 @@ public class MainActivity extends AppCompatActivity {
 
 	private void core_event(int ev) {
 		switch (ev) {
+		// Note: EV_CONV_BEGIN is received here only during 'file trim' path,
+		//  because MainActivity is stopped when starting normal conversion.
+		case Core.EV_CONV_BEGIN:
 		case Core.EV_CONV_END:
 			state_set(gui.state);  break;
 		}
@@ -1421,6 +1430,43 @@ public class MainActivity extends AppCompatActivity {
 				.putExtra("active_track_pos", trk_pos)
 				.putExtra("iname", track.cur_url())
 				.putExtra("length", total_dur_msec));
+	}
+
+	/** Show dialog to trim the currently playing file */
+	private void file_trim() {
+		int qi = queue.convert_add(Queue.CONV_CUR_FILE);
+		if (qi < 0) {
+			if (qi == Queue.E_BUSY) {
+				convert_busy();
+				return;
+			}
+
+			String e = q_error(qi);
+			if (qi == Queue.E_NOENT)
+				e = "Please start playback first";
+			UIUtil.msg_show(this, e);
+			return;
+		}
+
+		gui.lists_number(qi + 1);
+		gui.list_name_set(qi, "Conversion");
+		gui.state_update(GUI.STATE_TRIMMING, GUI.STATE_TRIMMING);
+
+		TrimDialog dlg = new TrimDialog();
+		Bundle args = new Bundle();
+		args.putString("iname", track.cur_url());
+		args.putLong("length", total_dur_msec);
+		dlg.setArguments(args);
+		dlg.show(getSupportFragmentManager(), "trim");
+	}
+
+	/**
+	Note: this notification may be received *after* EV_CONV_END event. */
+	private void trim_finished(int code, String oname) {
+		String e = "File trimmed";
+		if (code != 0)
+			e = String.format("Trim failed: %s", core.errstr(code));
+		UIUtil.msg_show(this, e);
 	}
 
 	private void convert_busy() {

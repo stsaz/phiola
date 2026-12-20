@@ -32,6 +32,7 @@
 	<string name="mfile">File Menu</string>
 	<string name="mfile_tags_show">File: Show Tags</string>
 	<string name="mfile_convert">File: Convert...</string>
+	<string name="mfile_trim">File: Trim...</string>
 	<string name="mfile_share">File: Share...</string>
 	<string name="mfile_show">File: Show in Explorer</string>
 	<string name="mfile_del">File: Delete from Storage</string>
@@ -192,6 +193,15 @@
 	<string name="conv_pl_add">Add New File to Playlist</string>
 
 	<string name="conv_go">Begin Conversion</string>
+
+	<string name="trim_title">Audio Trim</string>
+	<string name="trim_status">Select range and tap Trim</string>
+	<string name="trim_bad_range">Select a valid range</string>
+	<string name="trim_from">Start</string>
+	<string name="trim_until">End</string>
+	<string name="trim_set_cur">Set to current</string>
+	<string name="trim_overwrite">Overwrite source</string>
+	<string name="trim_btn">Trim</string>
 
 	<string name="tags_activity_label">File Tags</string>
 	<string name="menu_tags_write">Write Tags to File!</string>

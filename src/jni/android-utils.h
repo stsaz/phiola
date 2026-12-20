@@ -218,3 +218,19 @@ Java_com_github_stsaz_phiola_UtilNative_dirList(JNIEnv *env, jobject thiz, jstri
 	dbglog("%s: exit", __func__);
 	return jo;
 }
+
+JNIEXPORT jlong JNICALL
+Java_com_github_stsaz_phiola_UtilNative_timeValue(JNIEnv *env, jclass clazz, jstring js)
+{
+	jlong msec = -1;
+	const char *sz = jni_sz_js(js);
+	ffstr s = FFSTR_INITZ(sz);
+	ffdatetime dt = {};
+	if (s.len && s.len == fftime_fromstr1(&dt, s.ptr, s.len, FFTIME_HMS_MSEC_VAR)) {
+		fftime t;
+		fftime_join1(&t, &dt);
+		msec = fftime_to_msec(&t);
+	}
+	jni_sz_free(sz, js);
+	return msec;
+}

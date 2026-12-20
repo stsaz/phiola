@@ -160,6 +160,17 @@ class Core extends Util {
 					dbglog(TAG, "Callbacks.recording() mode:%d code:%d", mode, code);
 					tq.post(() -> { rec_finished(mode, code, filename); });
 				}
+
+				public void convert_fin(int index, int code, String filename) {
+					dbglog(TAG, "Callbacks.convert_fin() index:%d code:%d", index, code);
+					tq.post(() -> {
+						if (!gui.state_test(GUI.STATE_TRIM_NFY))
+							return;
+						gui.state_update(GUI.STATE_TRIM_NFY, 0);
+						if (ev_obs != null)
+							ev_obs.conv_fin(code, filename);
+					});
+				}
 			});
 
 		loadconf();
@@ -216,13 +227,15 @@ class Core extends Util {
 	interface EventObserver {
 		void event(int code);
 		void rec_fin(int code, String filename);
+		void conv_fin(int code, String filename);
 	}
 	EventObserver ev_obs;
 
 	static final int
 		EV_CONV_BEGIN = 1,
 		EV_CONV_END = 2,
-		EV_CONV_DISMISS = 3;
+		EV_CONV_DISMISS = 3,
+		EV_TRIM_DISMISS = 4;
 
 	public void event(int ev) {
 		dbglog(TAG, "event: %d", ev);
@@ -233,17 +246,31 @@ class Core extends Util {
 			old = gui.state_update(GUI.STATE_CONVERTING, GUI.STATE_CONVERTING);
 			if ((old & mask) != GUI.STATE_RECORDING)
 				context.startService(new Intent(context, RecSvc.class));
-			qi = qu.convert_index();
-			qu.switch_list(qi);
+			boolean trim = (old & GUI.STATE_TRIMMING) != 0;
+			if (!trim) {
+				qi = qu.convert_index();
+				qu.switch_list(qi);
+			}
+			gui.state_update(GUI.STATE_TRIM_NFY, (trim) ? GUI.STATE_TRIM_NFY : 0);
 			break;
 
 		case EV_CONV_END:
-			old = gui.state_update(GUI.STATE_CONVERTING, 0);
+			old = gui.state_update(GUI.STATE_CONVERTING | GUI.STATE_TRIMMING, 0);
 			if ((old & mask) != GUI.STATE_RECORDING)
 				context.stopService(new Intent(context, RecSvc.class));
+			if ((old & GUI.STATE_TRIMMING) != 0) {
+				qi = qu.convert_list_close();
+				gui.list_closed(qi);
+			}
 			break;
 
 		case EV_CONV_DISMISS:
+			qi = qu.convert_list_close();
+			gui.list_closed(qi);
+			break;
+
+		case EV_TRIM_DISMISS:
+			gui.state_update(GUI.STATE_TRIMMING, 0);
 			qi = qu.convert_list_close();
 			gui.list_closed(qi);
 			break;

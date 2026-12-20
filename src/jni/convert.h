@@ -96,6 +96,17 @@ static void conv_grd_close(void *ctx, phi_track *t)
 				ffmem_free(trash_dir);
 			}
 		}
+
+		JNIEnv *env;
+		int r = jni_vm_attach(jvm, &env);
+		if (r) {
+			errlog("jni_vm_attach: %d", r);
+		} else {
+			const char *oname = (t->output.name) ? t->output.name : t->conf.ofile.name;
+			jstring js = jni_js_sz(oname);
+			jni_call_void(x->Callbacks.obj, x->Callbacks.convert_fin, i, t->error, js);
+			jni_vm_detach(jvm);
+		}
 	}
 
 	cti->pos_sec = ~0U;

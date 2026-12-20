@@ -46,7 +46,9 @@ class GUI extends UIUtil {
 		STATE_RECORDING = 0x10,
 		STATE_REC_PAUSED = 0x20,
 		STATE_CONVERTING = 0x40,
-		STATE_REC_RADIO = 0x80;
+		STATE_REC_RADIO = 0x80,
+		STATE_TRIMMING = 0x0100,
+		STATE_TRIM_NFY = 0x0200;
 	int state;
 
 	GUI(Core core) {

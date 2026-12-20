@@ -403,25 +403,6 @@ public class SettingsActivity extends AppCompatActivity {
 
 	private static String time_str(int sec) { return String.format("%02d:%02d:%02d", sec / 3600, (sec / 60) % 60, sec % 60); }
 
-	/** Convert string like '[[HH:]MM:]SS' to seconds */
-	private static int time_sec(String s) {
-		int sec = -1, min = 0, hr = 0;
-
-		String[] v = s.split(":");
-		if (v.length >= 1)
-			sec = Util.str_to_uint(v[v.length - 1], -1);
-		if (v.length >= 2)
-			min = Util.str_to_uint(v[v.length - 2], -1);
-		if (v.length >= 3)
-			hr = Util.str_to_uint(v[v.length - 3], -1);
-		if (v.length >= 4)
-			return -1;
-
-		if (sec < 0 || min < 0 || hr < 0)
-			return -1;
-		return hr*3600 + min*60 + sec;
-	}
-
 	private void rec_init() {
 		SeekBar.OnSeekBarChangeListener sbcl = new SeekBar.OnSeekBarChangeListener() {
 			@Override
@@ -512,7 +493,8 @@ public class SettingsActivity extends AppCompatActivity {
 		core.rec.rec_enc = RecSettings.rec_formats[b.spRecEnc.getSelectedItemPosition()];
 		core.rec.rec_input_format = core.rec.sample_format(RecSettings.sample_formats_str[b.spInFmt.getSelectedItemPosition()]);
 		core.rec.rec_buf_len_ms = core.str_to_uint(b.eRecBufLen.getText().toString(), -1);
-		core.rec.rec_until_sec = time_sec(b.eRecUntil.getText().toString());
+		long until_msec = UtilNative.timeValue(b.eRecUntil.getText().toString());
+		core.rec.rec_until_sec = (until_msec >= 0) ? (int)(until_msec / 1000) : -1;
 		core.rec.rec_danorm = b.swRecDanorm.isChecked();
 		core.rec.rec_gain_db100 = (int)(core.str_to_float(b.eRecGain.getText().toString(), 0) * 100);
 		core.rec.rec_exclusive = b.swRecExclusive.isChecked();

@@ -21,6 +21,7 @@ struct Callbacks {
 	jmethodID play_fin;
 	jmethodID play_update;
 	jmethodID recording;
+	jmethodID convert_fin;
 };
 
 static const struct jni_ifmap Callbacks_map[] = {
@@ -28,6 +29,7 @@ static const struct jni_ifmap Callbacks_map[] = {
 	{ "play_fin", "(" JNI_TINT ")" JNI_TVOID },
 	{ "play_update", "(" JNI_TLONG ")" JNI_TVOID },
 	{ "recording", "(" JNI_TINT JNI_TINT JNI_TSTR ")" JNI_TVOID },
+	{ "convert_fin", "(" JNI_TINT JNI_TINT JNI_TSTR ")" JNI_TVOID },
 	{}
 };
 
