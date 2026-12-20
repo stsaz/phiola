@@ -120,3 +120,18 @@ input[type=password] {
 	color: #ff6666;
 	margin: 0 1em;
 }
+#list {
+	margin: 0 1em;
+	max-height: 15em;
+	overflow-y: auto;
+}
+.listitem {
+	line-height: 1.5em;
+	cursor: pointer;
+}
+.listitem:hover {
+	background-color: #333;
+}
+.listitem.current {
+	color: #bb88ff;
+}

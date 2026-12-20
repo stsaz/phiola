@@ -542,6 +542,7 @@ Endpoints:
 | --- | --- |
 | POST /login | Authenticate with `{"pass": "..."}` |
 | GET /play/status | Get current status |
+| POST /play/list | Get playlist entries (e.g. starting at index 1: `{"from":1}`) |
 | POST /play/play | Play or resume after pause |
 | POST /play/pause | Pause |
 | POST /play/stop | Stop |

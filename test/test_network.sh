@@ -105,7 +105,7 @@ test_http_ctl() {
 	[[ $(curl -s -o /dev/null -w "%{http_code}" -X POST "$base/login" -d '{"pass":"wrong"}') == 403 ]]
 
 	# correct password
-	[[ $(curl -s -c "$cookie" -o /dev/null -w "%{http_code}" -X POST "$base/login" -d '{"pass":"test123"}') == 200 ]]
+	[[ $(curl -s -c "$cookie" -o /dev/null -w "%{http_code}" -X POST "$base/login" -d '{"pass":"test123"}') == 204 ]]
 
 	# authenticated API calls
 	[[ $(curl -s -b "$cookie" -o /dev/null -w "%{http_code}" "$base/play/status") == 200 ]]
@@ -129,7 +129,7 @@ test_http_ctl() {
 	base=https://127.0.0.1:21014
 	[[ $(curl -sk -o /dev/null -w "%{http_code}" "$base/play/status") == 401 ]]
 	rm -f "$cookie"
-	[[ $(curl -sk -c "$cookie" -o /dev/null -w "%{http_code}" -X POST "$base/login" -d '{"pass":"test123"}') == 200 ]]
+	[[ $(curl -sk -c "$cookie" -o /dev/null -w "%{http_code}" -X POST "$base/login" -d '{"pass":"test123"}') == 204 ]]
 	[[ $(curl -sk -b "$cookie" -o /dev/null -w "%{http_code}" "$base/play/status") == 200 ]]
 	ps -p "$pid" || exit 1
 	kill "$pid" || true

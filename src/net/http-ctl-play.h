@@ -1,8 +1,6 @@
 /** phiola: HTTP remote control server: playback track filter
 2026, Simon Zolin */
 
-#include <util/util.h>
-
 struct hc_play {
 	phi_track *trk;
 	int seek_delta_sec;
@@ -13,13 +11,15 @@ struct hc_play {
 struct play_track_status {
 	ffstr artist, title;
 	uint64 pos_sec, total_sec;
+	uint q_pos;
 	uint paused :1;
 };
 
 static void hc_play_status(struct hc_play *p, struct play_track_status *pts)
 {
 	phi_track *t = p->trk;
-	const struct phi_queue_entry *qe = t->qent;
+	struct phi_queue_entry *qe = t->qent;
+	pts->q_pos = hs->queue->index(qe);
 	core->metaif->find(&t->meta, FFSTR_Z("artist"), &pts->artist, 0);
 	core->metaif->find(&t->meta, FFSTR_Z("title"), &pts->title, 0);
 	if (!pts->title.len)
@@ -71,7 +71,7 @@ static void hc_play_seek(struct hc_play *p, uint pos_pct)
 static void hc_play_volume(struct hc_play *p)
 {
 	if (!p) return;
-	p->trk->oaudio.gain_db = volume_db;
+	p->trk->oaudio.gain_db = hs->volume_db;
 }
 
 static int hc_play_seek_r(struct hc_play *p)
@@ -106,8 +106,8 @@ static void* hc_play_open(phi_track *t)
 	struct hc_play *p = phi_track_allocT(t, struct hc_play);
 	p->trk = t;
 	p->seek_abs_sec = ~0U;
-	if (volume_db)
-		t->oaudio.gain_db = volume_db;
+	if (hs->volume_db)
+		t->oaudio.gain_db = hs->volume_db;
 	userlog("playing %s", t->conf.ifile.name);
 	hcsv_track_ev(p, 0);
 	return p;

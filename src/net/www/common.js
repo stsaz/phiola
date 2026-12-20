@@ -27,6 +27,13 @@ function request_post_body(url, d, handler = request_handler_empty) {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify(d)
-		}).then(r => handler(r.status))
+		}).then(function(r) {
+			if (r.status == 200)
+				r.json()
+					.then(d => handler(200, d))
+					.catch(e => handler(0));
+			else
+				handler(r.status);
+		})
 		.catch(e => handler(0));
 }

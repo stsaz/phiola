@@ -13,6 +13,8 @@
 
 <input type="range" id="seek" class="bar" min="0" max="100" value="0" step="1">
 
+<div id="list"></div>
+
 <div class="controls">
 	<button id="playpause" title="Play/Pause"><img id="pp_icon" src="play.svg" alt="Play/Pause"></button>
 	<button id="stop" title="Stop"><img src="stop.svg" alt="Stop"></button>
@@ -35,6 +37,10 @@ var ui = {
 	playing: 0,
 	seeking: 0,
 	vol_drag: 0,
+	list_next: 1,
+	list_loading: 0,
+	list_cur: 0,
+	list_done: 0,
 };
 
 function seek_set(v) {
@@ -76,6 +82,10 @@ function status_clear() {
 	seek_set(0);
 	id("pp_icon").src = "play.svg";
 	ui.playing = 0;
+	ui.list_cur = 0;
+	var cur = id("list").querySelector(".listitem.current");
+	if (cur)
+		cur.classList.remove("current");
 }
 
 function status_update(code, d) {
@@ -107,10 +117,44 @@ function status_update(code, d) {
 
 	ui.playing = (d.status == "playing");
 	id("pp_icon").src = (ui.playing) ? "pause.svg" : "play.svg";
+
+	if (ui.list_cur !== d.index) {
+		var cur = id("list").querySelector(".listitem.current");
+		if (cur)
+			cur.classList.remove("current");
+		var row = id("list").querySelector('[data-n="' + d.index + '"]');
+		if (row) {
+			row.classList.add("current");
+			ui.list_cur = d.index;
+		}
+	}
 }
 
 function status_recv() {
 	request_get_json("/play/status", status_update);
+}
+
+function list_update(code, d) {
+	ui.list_loading = 0;
+	if (code != 200)
+		return;
+	var list = id("list");
+	for (var i = 0;  i < d.list.length;  i++) {
+		var row = document.createElement("div");
+		row.className = "listitem";
+		row.dataset.n = d.start + i;
+		row.textContent = (d.start + i) + ". " + (d.list[i].a ? d.list[i].a + " - " : "") + d.list[i].t;
+		list.appendChild(row);
+	}
+	ui.list_next = d.end + 1;
+	ui.list_done = (d.end >= d.total);
+}
+
+function list_recv() {
+	if (ui.list_loading || ui.list_done)
+		return;
+	ui.list_loading = 1;
+	request_post_body("/play/list", { from: ui.list_next }, list_update);
 }
 
 id("playpause").onclick = () => request_post("/play/" + (ui.playing ? "pause" : "play"));
@@ -121,9 +165,19 @@ id("seek").oninput = seek_input;
 id("seek").onchange = seek_send;
 id("volume").oninput = vol_input;
 id("volume").onchange = vol_send;
+id("list").onscroll = function() {
+	if (this.scrollTop + this.clientHeight >= this.scrollHeight - 10)
+		list_recv();
+};
+id("list").onclick = function(e) {
+	var row = e.target.closest(".listitem");
+	if (row)
+		request_post_body("/play/play", { at: +row.dataset.n });
+};
 
 setInterval(status_recv, 1000);
 status_recv();
+list_recv();
 </script>
 
 </body>

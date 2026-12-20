@@ -23,7 +23,7 @@
 <script src="common.js"></script>
 <script>
 function login_handle(code) {
-	if (code != 200) {
+	if (code != 204) {
 		id("error").textContent = (!code) ? "Request failed" : "Wrong password";
 		return;
 	}
