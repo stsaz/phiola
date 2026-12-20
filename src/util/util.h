@@ -225,7 +225,7 @@ static inline char* path_join(const char *pathz, const char *add, size_t add_len
 	ffssize n = ffsz_len(pathz) + 1 + add_len + 2; // 2 more bytes for last slash and null
 	char *s = (char*)ffmem_alloc(n);
 	const char *slash = (ffpath_isroot(pathz, ffsz_len(pathz))) ? "" : PATH_SLASH;
-	ffs_format(s, n, "%s%s%*s%Z"
+	ffs_format(s, n, "%s%s%.*s%Z"
 		, pathz, slash, add_len, add);
 	return s;
 }

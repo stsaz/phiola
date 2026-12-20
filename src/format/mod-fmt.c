@@ -47,6 +47,7 @@ static int phi_autow_process(void *obj, phi_track *t)
 	};
 	const void *f;
 	if (NULL == (f = map_sz_vptr_findstr(mods, FF_COUNT(mods), ext))) {
+		t->error = PHI_E_OUT_FMT;
 		errlog(t, "%s: output file extension isn't supported", ext.ptr);
 		return PHI_ERR;
 	}

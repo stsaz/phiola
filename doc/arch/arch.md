@@ -2,29 +2,165 @@
 
 ![](phiola-arch.svg)
 
+Command chain
 
-## Android (playback path)
+```mermaid
+flowchart LR
+	exe -->|libphiola| core
+	exe -->|add,play| queue --> track
+	track -->|play_guard| exe
+	queue -->|"q_on_change()"| exe
+```
 
-![](phiola-arch-android-playback.svg)
+Playback
+
+```mermaid
+flowchart LR
+	file --> format --> decoder --> filters1 --> ui --> filters2 --> converter --> adev.play
+```
+
+Radio Playback
+
+```mermaid
+flowchart LR
+	netmill --> http --> icy --> format --> ... --> adev.play
+```
+
+Radio Playback+Recording
+
+```mermaid
+flowchart LR
+	netmill --> http --> icy --> tee --> format --> ... --> adev.play
+	tee -.->|ring| tee-brg --> file
+```
+
+Recording
+
+```mermaid
+flowchart LR
+	adev.rec --> converter --> filters --> ui --> encoder --> format --> file
+```
+
+Conversion
+
+```mermaid
+flowchart LR
+	ifile --> iformat --> decoder --> converter --> filters1 --> ui --> filters2 --> encoder --> oformat --> ofile
+```
+
+Server
+
+```mermaid
+flowchart LR
+	file --> iformat --> decoder --> converter --> provider -->|ring| consumer --> encoder --> oformat --> http -->|ring| netmill
+```
+
+Directory/Playlist Expansion
+
+```mermaid
+flowchart LR
+	queue -->|playlist/dir ?| track -->|playlist| file --> zstd --> m3u --> queue
+	track -->|dir| dir --> queue
+```
+
+HTTP Remote Control
+
+```mermaid
+flowchart LR
+	file --> ... --> http-ctl --> next["..."] --> adev.play
+	JS -->|API| netmill -.->|HTTP session| http-ctl-server -->|cmd| http-ctl
+```
+
+## Android Playback and Playlist Management
+
+Playlist Management
+
+```mermaid
+flowchart LR
+	libphiola
+	JNI
+	MainActivity
+	Queue
+	MediaSvc
+
+	MainActivity --> Queue -->|"PhiolaQueue[] → Phiola.qu*()"| JNI
+
+	libphiola -->|"qu_on_change()"| JNI -->|"Phiola.QueueCallback"| Queue
+	Queue -->|"QueueNotify"| MainActivity
+	Queue -->|"QueueNotify"| MediaSvc
+```
+
+Playlist Display
+
+```mermaid
+flowchart LR
+	PlaylistAdapter --> Queue -->|Phiola.quDisplayLine| JNI --> queue -->|rows| Queue -->|cache| Queue -->|row| PlaylistAdapter
+```
+
+Playback
+
+```mermaid
+flowchart LR
+	libphiola
+	JNI
+	Core
+	MainActivity
+	Queue
+	Track
+	TrackCtlDirect
+	TrackCtlSys
+	MediaSvc
+	PlaySvc
+	MediaBrowserCompat
+	MediaControllerCompat
+	SysAudio
+	AudioFocusRequest
+	BroadcastReceiver
+
+	MainActivity --> Queue -->|"Phiola.quCmd()"| JNI
+	MainActivity --> TrackCtlDirect
+	TrackCtlDirect -->|next,prev| Queue
+	TrackCtlDirect -->|pause,seek| Track
+
+	libphiola -->|phi_play_*| JNI -->|Phiola.Callbacks| Core --> Track
+	Track -->|PlaybackObserver| MainActivity
+	Track -->|PlaybackObserver| Queue
+	Track -->|PlaybackObserver| PlaySvc
+	Track -->|PlaybackObserver| MediaSvc
+
+	MainActivity --> TrackCtlSys
+	TrackCtlSys --> MediaBrowserCompat
+	TrackCtlSys -->|next,prev| MediaControllerCompat -->|MediaSessionCompat| MediaSvc
+
+	AudioFocusRequest --> SysAudio
+	BroadcastReceiver --> SysAudio -->|Callback| Core --> Track
+```
 
 
 ## Playback Track
 
 Start next track when the current one is almost finished.
 
-```
-q_guard  file  q_agent  ui  adev
-================================
-...
-               *                  # Prepare meta data
-...
-         * ->                     # EOF
-           <-
-         * ->                     # no seek request, EOF -> PHI_DONE
-               *                  # start next track
-                          -> *    # [current track] PHI_FSTOP -> PHI_FIN
-                                  # [last track] drain -> PHI_DONE
-                          -> *    # [next track] write
+```mermaid
+sequenceDiagram
+	participant file
+	participant qa as q_agent
+	participant ...
+	participant adev
+
+	Note over qa: Prepare meta data
+	file->>qa: EOF
+	qa-->>file: no seek request
+	file->>qa: PHI_DONE
+	Note over qa: start next track
+	qa->>adev:
+	Note over adev: drain
+	...->>adev: [next track]
+	Note over adev: [current track] PHI_FSTOP=1
+	Note over adev: write data
+	...->>adev: [current track]
+	Note over adev: [case 1] PHI_FSTOP -> PHI_FIN
+	Note over adev: [case 2] drain -> PHI_DONE
 ```
 
 
@@ -43,54 +179,32 @@ Example of a track chain for audio conversion:
 3. `aconv` applies the conversion format specified by output filter.  The resulting conversion will be `float32/stereo => int16/mono`.  Adds `conv` filter to the chain.
 4. `conv` performs the conversion and supplies data to output filter.
 
-Playback with filtering (single converter):
-
-```
-                   oa.f:
-   a.f:     oa.f:  oa.cf:
-    i24      i24    f64
-    48k      48k
-    ni       ni     i
-dec -> aconv -> af -> adev.play
-
-                   oa.cf:
-                    i16
-                    96k
-          *  <------- *
-
-            oa.f:
-             i16
-             96k
-             i
-          *  -> *
-```
-
 Playback with filtering (double converter):
 
-```
-   a.f:      oa.f:
-    i24        f64
-    48k
-    ni         i
-dec -> aconv-f -> af -> aconv -> adev.play
+```mermaid
+sequenceDiagram
+	participant dec
+	participant auto-conv-f
+	participant afilter
+	participant auto-conv
+	participant adev.play
 
-                          oa.cf:
-                           i16
-                           96k
-            *  <------- *  <-- *
-
-            oa.f:          oa.f:
-             f64            i16
-             48k            96k
-             i
-          *  -> * ->    *   -> *
+	dec->>auto-conv-f: a.f=i24/48k/ni
+	auto-conv-f->>adev.play: oa.f=f64/48k/i
+	adev.play-->>auto-conv: oa.cf=i16/96k/i
+	auto-conv-->>auto-conv-f:
+	Note over auto-conv-f: convert
+	auto-conv-f->>afilter: oa.f=f64/48k
+	afilter->>auto-conv:
+	Note over auto-conv: convert
+	auto-conv->>adev.play: oa.f=i16/96k
 ```
 
 f64 filter + i32 filter (x3 conversion):
 
-```
-dec ->   aconv -> loudness -> aconv -> eq -> aconv -> adev
-    (f32)      (f64)                (i32)          (i16)
+```mermaid
+flowchart LR
+	dec -->|f32| auto-conv -->|f64| loudness --> auto-conv2 -->|i32| eq --> auto-conv3 -->|i16| adev
 ```
 
 
@@ -299,10 +413,9 @@ ui: read qe->meta
 
 Chain:
 
-```
-... -> loudness -----> auto-norm ---------> ...
-                LM=...           pcm_gain()
-                LG=...
+```mermaid
+flowchart LR
+	... --> loudness -->|LM=..., LG=...| an["auto-norm:<br/>pcm_gain()"] --> next["..."]
 ```
 
 e.g. for Target=-14:
@@ -321,66 +434,91 @@ LoudnessG  LM   Gain
 ```
 
 
+## Android Conversion
+
+```mermaid
+sequenceDiagram
+
+	Queue.java->>JNI:
+	Note over JNI: Prepare list
+	JNI->>queue:
+	Note over queue: Start conversion
+	JNI-->>Queue.java:
+	Note over Queue.java: Timer
+
+	queue->>Workers:
+	Workers->>queue: complete
+	queue->>JNI: complete
+	Queue.java->>JNI: status?
+	JNI-->>Queue.java: in-progress/complete
+```
+
 ## GUI Playlist Synchronization
 
 Goals:
-	* Coalesce many 'add/remove' events into a single delayed full redraw.
-	* Ensure the UI is consistent after any possible list changes.
+* Coalesce many 'add/remove' events into a single delayed full redraw.
+* Ensure the UI is consistent after any possible list changes.
+
 Use-cases:
-	* add+[add/rm/mod]
-	* rm+[add/rm/mod]
-	* update+[add/rm]
+* add+[add/rm/mod]
+* rm+[add/rm/mod]
+* update+[add/rm]
 
 Currently, mod+mod and update+update events are coalesced too, but note:
-	* update+update coalesce is not required (not realistic use-case)
-	* mod+mod events are tricky on GTK3: if 2 out of 1000 rows are to be modified, we'd want to modify 2 rows via 2 separate events;
-		if all rows are modified (e.g., after `List: Read Meta` command), we should redraw with a single slow operation.
+* update+update coalesce is not required (not realistic use-case)
+* mod+mod events are tricky on GTK3: if 2 out of 1000 rows are to be modified, we'd want to modify 2 rows via 2 separate events;
+	if all rows are modified (e.g., after `List: Read Meta` command), we should redraw with a single slow operation.
 
 The key difference between GTK3 tree-view and Win32 GUI list-view controls is that GTK3 doesn't provide the means for on-demand drawing of the rows that need to be displayed when the control is being displayed or scrolled.
 On the other hand, Win32 list-view sends `LVN_GETDISPINFO` notification for each cell that it paints (`LVS_OWNERDATA` style must be set for that to work).
 ffgui tries to emulate this behavior on GTK3 via `ffui_view_setdata()`, but the API limitation (lack of on-demand drawing events) is still intact: when coalescing several row-drawing events, the entire tree-view must be refilled, otherwise we'd need to track all changes for each row manually.
 Therefore, for data-consistent coalescing:
-	* for GTK3 we need full refresh
-	* for Win32 it is enough to reset the total number of rows and refresh just the displayed area
+* for GTK3 we need full refresh
+* for Win32 it is enough to reset the total number of rows and refresh just the displayed area
 
 Below are the problem examples on GTK3 and the solution.
 
 Issue 1, mixed add+rm events can lead to empty rows (out-of-bounds index).
 
-```C
-Core                    GUI
-===========================================
-Data: [row0 row1]       Painted: [row0 row1]
-...
-Data: [row0 row1 row2]
-* -> [add=2] ->         .
+```mermaid
+sequenceDiagram
+	participant Core
+	participant GUI
 
-Data: [row1 row2]
-* -> [rm=0] ->          .
-                        [add] Painted: [row0 row1 empty]
-                        [rm]  Painted: [row1 empty]
+	Note over Core: Data: [row0 row1]
+	Note over GUI: Painted: [row0 row1]
+
+	Note over Core: Data: [row0 row1 row2]
+	Core->>GUI: [add=2]
+
+	Note over Core: Data: [row1 row2]
+	Core->>GUI: [rm=0]
+	Note over GUI: [add] Painted: [row0 row1 empty]
+	Note over GUI: [rm] Painted: [row1 empty]
 ```
 
 Issue 2, coalesced redraw events are unreliable if used without synchronization.
 
-```C
-Core                    GUI
-===========================================
-Data: [row0]            Painted: [row0]
-...
-Data: [row0 row1]
-* -> [add=1] ->         .
+```mermaid
+sequenceDiagram
+	participant Core
+	participant GUI
 
-Data: [row0 row1 row2]
-* -> timer[redraw=3] -> .
-                        [add]    Painted: [row0 row1]
+	Note over Core: Data: [row0]
+	Note over GUI: Painted: [row0]
 
-Data: [row1 row2]
-                        [redraw] Painted: [row1 row2 empty]
-// Core doesn't know that GUI has painted the partially-updated data
-// it sends 'rm' event instead of 'redraw'
-* -> rm=0 ->            .
-                        [rm]     Painted: [row2 empty]
+	Note over Core: Data: [row0 row1]
+	Core->>GUI: [add=1]
+
+	Note over Core: Data: [row0 row1 row2]
+	Core->>GUI: timer[redraw=3]
+	Note over GUI: [add] Painted: [row0 row1]
+
+	Note over Core: Data: [row1 row2]
+	Note over GUI: [redraw] Painted: [row1 row2 empty]
+	Note left of Core: Core doesn't know GUI painted partial data.<br/>It sends 'rm' event instead of 'redraw'.
+	Core->>GUI: rm=0
+	Note over GUI: [rm] Painted: [row2 empty]
 ```
 
 Solution: coalesced redraw events with data versioning.
@@ -391,57 +529,66 @@ Key notes:
 * 'q-on-change' callback handler passes through the event to GUI if `VER` is ahead of `VER_GUI` by 1;
 	sends a delayed full-redraw task otherwise.
 
-```C
-Core                    GUI
-===========================================
-VER=0                   VER_GUI=0
-Data: [row0]            Painted: [row0]
-...
-VER=1
-Data: [row0 row1]
-VER-1==VER_GUI
-* -> [add=1] ->         .
+```mermaid
+sequenceDiagram
+	participant Core
+	participant GUI
 
-VER=2
-Data: [row0 row1 row2]
-VER-1!=VER_GUI
-* -> timer[redraw=3] -> .
-                        CUR=VER
-                        Painted: [row0 row1]
-                        VER_GUI=CUR -> 2
-VER=3
-Data: [row1 row2]
-                        CUR=VER
-                        Painted: [row1 row2 empty]
-                        VER_GUI=CUR -> 3
-VER-1!=VER_GUI
-* -> timer[redraw=2] -> .
-                        CUR=VER
-                        Painted: [row1 row2]
-                        VER_GUI=CUR -> 3
-VER=4
-Data: [row2]
-VER-1==VER_GUI
-* -> [rm=0] ->          .
+	Note over Core: VER=0, Data: [row0]
+	Note over GUI: VER_GUI=0, Painted: [row0]
+
+	Note over Core: VER=1, Data: [row0 row1]
+	Note over Core: VER-1==VER_GUI
+	Core->>GUI: [add=1]
+
+	Note over Core: VER=2, Data: [row0 row1 row2]
+	Note over Core: VER-1!=VER_GUI
+	Core->>GUI: timer[redraw=3]
+	Note over GUI: CUR=VER [2]<br/>Painted: [row0 row1]<br/>VER_GUI=CUR [2]
+
+	Note over Core: VER=3, Data: [row1 row2]
+	Note over GUI: CUR=VER [3]<br/>Painted: [row1 row2 empty]<br/>VER_GUI=CUR [3]
+
+	Note over Core: VER-1!=VER_GUI
+	Core->>GUI: timer[redraw=2]
+	Note over GUI: CUR=VER [3]<br/>Painted: [row1 row2]<br/>VER_GUI=CUR [3]
+
+	Note over Core: VER=4, Data: [row2]
+	Note over Core: VER-1==VER_GUI
+	Core->>GUI: [rm=0]
 ```
 
 Per-module view:
 
-```C
-dir-read         queue                  Core       GUI                ffgui  GTK
-================================================================================
-[Main Thread]
-* (8 entries) -> onchange('a') ->                  [view.setdata] ->  *   -> .
-                 onchange('a') ->                  cmd=UPD
-                                        [timer] <- *
-                 ...           ->                  *
-                 onchange('r') ->                  *
-...
-                                        * ->       [view.setdata] ->  *   -> .
-[GUI Thread]
-                 ref()                          <- display() <- view.setdata <- *
-                                                   [text]          -> *      -> .
-                                                                   <- ...
+```mermaid
+sequenceDiagram
+	participant dr as dir-read
+	participant queue
+	participant Core
+	participant GUI
+	participant ffgui
+	participant GTK
+
+	Note over dr: [Main Thread]
+	dr->>queue: (8 entries)
+	queue->>GUI: onchange('a')
+	GUI->>GTK: [view.setdata]
+	queue->>GUI: onchange('a')
+	Note over GUI: cmd=UPD
+	GUI->>Core: [timer]
+	queue->>GUI: onchange('a')...
+	queue->>GUI: onchange('r')
+	Note over Core: ...
+	Core->>GUI:
+	GUI->>GTK: [view.setdata]
+
+	Note over GTK: [GUI Thread]
+	GTK->>ffgui:
+	Note over ffgui: view.setdata
+	ffgui->>GUI:
+	Note over GUI: display()
+	GUI-->>queue: ref()
+	GUI->>GTK: [text]
 ```
 
 

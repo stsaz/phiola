@@ -5,6 +5,8 @@ NETMILL := $(ROOT_DIR)/netmill
 NML_3PT := netmill-3pt
 NML_3PT_FLAGS := OS=$(OS) SYS=$(SYS) COMPILER=$(COMPILER) CPU=$(CPU)
 ifeq "$(SYS)" "android"
+	PHI_HTTP_SRV := 0
+	PHI_HTTP_CTL := 0
 else ifeq "$(OS)" "apple"
 else
 	NML_3PT_FLAGS += LINKFLAGS_USER='-fuse-ld=lld'
@@ -27,7 +29,9 @@ else
 		netmill-http-server-conn.o
 endif
 
-ifneq "$(PHI_HTTP_CTL)" "0"
+ifeq "$(PHI_HTTP_CTL)" "0"
+	CFLAGS_HTTP += -DPHI_HTTP_NO_CTL
+else
 	HTTP_OBJ += http-ctl.o
 endif
 
@@ -111,7 +115,7 @@ netmill-http-client.o: $(NETMILL)/src/http-client/client.c
 	$(C) $(CFLAGS_NETMILL) -I$(FFSYS) $< -o $@
 
 netmill-http-server.o: $(NETMILL)/src/http-server/server.c
-	$(C) $(CFLAGS_NETMILL) -I$(FFSYS) $< -o $@
+	$(C) $(CFLAGS_NETMILL) -I$(FFSYS) -DNML_STATIC_LINKING $< -o $@
 
 netmill-http-server-conn.o: $(NETMILL)/src/http-server/conn.c
 	$(C) $(CFLAGS_NETMILL) -I$(FFSYS) $< -o $@

@@ -292,7 +292,7 @@ public class MainActivity extends AppCompatActivity {
 	};
 	private void list_sort_menu_show() {
 		if (mlist_sort == null) {
-			mlist_sort = new PopupMenu(this, b.list);
+			mlist_sort = new PopupMenu(this, findViewById(R.id.action_list_menu_show));
 			mlist_sort.setOnMenuItemClickListener((item) -> {
 					queue.current_sort(item.getItemId());
 					return true;

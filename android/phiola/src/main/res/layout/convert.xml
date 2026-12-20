@@ -102,19 +102,28 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:max="100" />
-		<EditText
-			android:id="@+id/eFrom"
+		<LinearLayout
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:layout_marginHorizontal="@dimen/sett_margin"
-			android:inputType="time"
-			android:textSize="@dimen/text_editbox" />
-		<Button
-			android:id="@+id/bFromSetCur"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginHorizontal="@dimen/sett_margin"
-			android:text="@string/conv_from_set_cur" />
+			android:orientation="horizontal"
+			android:gravity="center_vertical">
+
+			<EditText
+				android:id="@+id/eFrom"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:layout_marginHorizontal="@dimen/sett_margin"
+				android:inputType="time"
+				android:textSize="@dimen/text_editbox" />
+
+			<Button
+				android:id="@+id/bFromSetCur"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/sett_margin"
+				android:text="@string/conv_from_set_cur" />
+		</LinearLayout>
 
 		<TextView
 			android:layout_width="match_parent"
@@ -127,19 +136,28 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:max="100" />
-		<EditText
-			android:id="@+id/eUntil"
+		<LinearLayout
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:layout_marginHorizontal="@dimen/sett_margin"
-			android:inputType="time"
-			android:textSize="@dimen/text_editbox" />
-		<Button
-			android:id="@+id/bUntilSetCur"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginHorizontal="@dimen/sett_margin"
-			android:text="@string/conv_from_set_cur" />
+			android:orientation="horizontal"
+			android:gravity="center_vertical">
+
+			<EditText
+				android:id="@+id/eUntil"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:layout_marginHorizontal="@dimen/sett_margin"
+				android:inputType="time"
+				android:textSize="@dimen/text_editbox" />
+
+			<Button
+				android:id="@+id/bUntilSetCur"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginHorizontal="@dimen/sett_margin"
+				android:text="@string/conv_from_set_cur" />
+		</LinearLayout>
 
 		<TextView
 			android:layout_width="match_parent"
@@ -267,6 +285,7 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:layout_margin="@dimen/sett_margin"
+			android:enabled="false"
 			android:text="@string/conv_overwrite2" />
 
 		<androidx.appcompat.widget.SwitchCompat

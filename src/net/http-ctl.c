@@ -450,13 +450,11 @@ static const struct nml_http_virtdoc hcsv_routes[] = {
 };
 
 
-extern void hs_start(ffsock csock, const ffsockaddr *peer, uint conn_id, struct nml_http_server_conf *conf);
-
 static void hcsv_on_accept(void *udata, ffsock csock, ffsockaddr *peer)
 {
 	struct http_ctl_sv *s = udata;
 	uint conn_id = ffint_fetch_add(&s->conn_id, 1);
-	hs_start(csock, peer, conn_id, &s->htsv_conf);
+	nml_http_sv_conn_start(csock, peer, conn_id, &s->htsv_conf);
 }
 
 static void hcsv_on_complete(void *udata, ffsock sk, struct zzkevent *kev)
@@ -483,6 +481,7 @@ static int hcsv_tcp_lisn_create(struct http_ctl_sv *s)
 	lc.opaque = s;
 
 	lc.addr = s->addr;
+	lc.backlog = 10;
 
 	if (!(s->tl = nml_tcp_listener_interface.create()))
 		return -1;
@@ -578,7 +577,7 @@ static int hcsv_create_start(struct phi_remote_sv_conf *conf)
 		ffs_format(s->session_key, sizeof(s->session_key), "%16xb", buf);
 
 		ffsize cap = 0;
-		ffstr_growfmt(&s->set_cookie_hdr, &cap, "Set-Cookie: phiola_sess=%32s; Path=/; HttpOnly; SameSite=Strict%s\r\n"
+		ffstr_growfmt(&s->set_cookie_hdr, &cap, "Set-Cookie: phiola_sess=%.32s; Path=/; HttpOnly; SameSite=Strict%s\r\n"
 			, s->session_key, (conf->ssl_cert.len) ? "; Secure" : "");
 	}
 

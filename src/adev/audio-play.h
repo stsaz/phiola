@@ -236,6 +236,7 @@ static int audio_out_write(audio_out *a, phi_track *t, uint *old_state)
 
 	if (t->chain_flags & PHI_FFIRST) {
 
+		dbglog(t, "drain");
 		r = a->audio->drain(a->stream);
 		if (r == 1)
 			return PHI_DONE;

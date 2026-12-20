@@ -525,7 +525,7 @@ static int cmd_version(void *c)
 {
 	char buf[64];
 	size_t r = version_str(buf, sizeof(buf));
-	ffstdout_fmt("%*s"
+	ffstdout_fmt("%.*s"
 		"Developed by Simon Zolin and contributors\n"
 		"https://github.com/stsaz/phiola\n"
 		, r, buf);

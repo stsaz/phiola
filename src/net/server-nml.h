@@ -74,13 +74,11 @@ static const struct nml_core nmlcore = {
 };
 
 
-extern void hs_start(ffsock csock, const ffsockaddr *peer, uint conn_id, struct nml_http_server_conf *conf);
-
 static void sv_on_accept(void *udata, ffsock csock, ffsockaddr *peer)
 {
 	struct ausv *s = udata;
 	uint conn_id = ffint_fetch_add(&s->conn_id, 1);
-	hs_start(csock, peer, conn_id, &s->htsv_conf);
+	nml_http_sv_conn_start(csock, peer, conn_id, &s->htsv_conf);
 }
 
 static void sv_on_complete(void *udata, ffsock sk, struct zzkevent *kev)

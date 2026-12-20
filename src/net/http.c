@@ -547,8 +547,10 @@ static const void* net_iface(const char *name)
 {
 	static const struct map_sz_vptr map[] = {
 		{ "client",		&phi_http },
+#ifndef PHI_HTTP_NO_CTL
 		{ "ctl-play",	&hctl_play_if },
 		{ "ctl-sv",		&hctl_sv_if },
+#endif
 #ifndef PHI_HTTP_NO_SRV
 		{ "server",		&phi_audiosv },
 #endif
@@ -565,7 +567,9 @@ static void net_close()
 		ffmem_free(phi_ssl_ctx);
 	}
 #endif
+#ifndef PHI_HTTP_NO_SRV
 	ausv_mod_close();
+#endif
 }
 
 static const phi_mod phi_net_mod = {

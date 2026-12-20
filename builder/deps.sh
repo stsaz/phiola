@@ -10,26 +10,26 @@ fi
 TARGET="$1"
 
 git clone https://github.com/stsaz/netmill
-git -C netmill checkout b9a91599cf60fcb2ce262b7d8ad4262429ac9f90
+git -C netmill checkout 6b25c9c80e75f0b89bff590db3329c35b85584b5
 
 git clone https://github.com/stsaz/avpack
-git -C avpack checkout 88c02531561207c04afd456c2f148a93e0942b29
+git -C avpack checkout 15a36299a2c8334741478234de82878253ba6c05
 
 git clone https://github.com/stsaz/ffaudio
 git -C ffaudio checkout 6a951156e68e33d3925076e680ac56478a648c74
 
 git clone https://github.com/stsaz/ffpack
-git -C ffpack checkout 5e2cfa08583fcf7f00adbdf285876620d73557cf
+git -C ffpack checkout 7d0cf67d1d8ac6cbba3b38632ce7e6da40d60c9c
 
 git clone https://github.com/stsaz/ffsys
-git -C ffsys checkout aa2f6730a2441ae1b137d32c1da16640e688e810
+git -C ffsys checkout bd05a711ead2a20652b369b553165cb43078aa89
 
 git clone https://github.com/stsaz/ffbase
-git -C ffbase checkout 2a7030bb4df67529f6180ae2f86b0a494df179ad
+git -C ffbase checkout 2e3e0ca6b4f7cbf18328849d58ad2c144cddbce0
 
 if [[ "$TARGET" == linux* || "$TARGET" == windows* ]]; then
   git clone https://github.com/stsaz/ffgui
-  git -C ffgui checkout f5b0014bc9e8a1cccf97df2c5b84b72045ef6e68
+  git -C ffgui checkout eddc6ad4e7c6580fad73a1857d3b0d2b669b9ca8
 fi
 
 if [[ "$TARGET" == windows* ]]; then

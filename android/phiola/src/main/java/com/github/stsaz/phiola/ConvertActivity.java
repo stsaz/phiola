@@ -143,7 +143,32 @@ public class ConvertActivity extends AppCompatActivity {
 				enc_setts_enable((!checked) ? b.spOutExt.getSelectedItemPosition() : -1);
 			});
 
+		b.swOutOverwrite.setOnCheckedChangeListener((v, checked) -> overwrite_oncheck(checked));
+		b.swOutOverwriteConfirm.setOnCheckedChangeListener((v, checked) -> behavior_updated());
+		b.swTrashOrig.setOnCheckedChangeListener((v, checked) -> trash_oncheck(checked));
+
 		b.bStart.setOnClickListener((v) -> convert());
+	}
+
+	private void behavior_updated() {
+		b.bStart.setEnabled(!b.swOutOverwrite.isChecked()
+			|| b.swOutOverwriteConfirm.isChecked());
+	}
+
+	private void overwrite_oncheck(boolean checked) {
+		if (checked)
+			b.swTrashOrig.setChecked(false);
+		else
+			b.swOutOverwriteConfirm.setChecked(false);
+		b.swOutOverwriteConfirm.setEnabled(checked);
+		behavior_updated();
+	}
+
+	private void trash_oncheck(boolean checked) {
+		if (checked) {
+			b.swOutOverwrite.setChecked(false);
+			b.swOutOverwriteConfirm.setChecked(false);
+		}
 	}
 
 	private void enc_setts_enable(int iformat) {
